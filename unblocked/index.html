@@ -21,7 +21,8 @@
 
 <p>The best way to support the game is to play on <a id="homeLink" href="https://smashkarts.io">smashkarts.io</a><br>However, if our home site is unavailable here are some official proxies:</p>
 
-<ul>
+<ul id="proxyLinks">
+	<!-- Fallback list, shown if the live list below can't load. The live list is kept by the mirror scheduled task (RTDB /mirrorFeed). -->
 	<a href="https://sites.google.com/tall.team/smashkarts" target="_blank"><li>sites.google.com/tall.team/smashkarts</li></a>
 	<a href="https://schoolkarts.com/" target="_blank"><li>schoolkarts.com</li></a>
 	<a href="https://ghp1tallteam.github.io/" target="_blank"><li>ghp1tallteam.github.io</li></a>
@@ -34,5 +35,42 @@
 
 <a href="https://tall.team/" id="footer">&copy Tall Team</a>
 
+<script>
+// Replace the fallback list with the live list of official mirrors (RTDB /mirrorFeed, public read).
+// Newest first. Written to run on old school Chromebooks (ES5, no fetch requirement).
+(function () {
+	var FEED_URL = "https://webgltest-17af1.firebaseio.com/mirrorFeed/mirrors.json";
+	var list = document.getElementById("proxyLinks");
+	if (!list || !window.XMLHttpRequest) return;
+	var xhr = new XMLHttpRequest();
+	xhr.open("GET", FEED_URL, true);
+	xhr.timeout = 6000;
+	xhr.onload = function () {
+		if (xhr.status !== 200) return;
+		var mirrors;
+		try { mirrors = JSON.parse(xhr.responseText); } catch (e) { return; }
+		if (!mirrors || typeof mirrors !== "object") return;
+		var items = [];
+		for (var key in mirrors) {
+			if (!Object.prototype.hasOwnProperty.call(mirrors, key)) continue;
+			var m = mirrors[key];
+			if (m && typeof m.url === "string" && /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s"'<>]*)?$/i.test(m.url)) items.push(m);
+		}
+		if (!items.length) return;
+		items.sort(function (a, b) { return (b.order || 0) - (a.order || 0); });
+		while (list.firstChild) list.removeChild(list.firstChild);
+		for (var i = 0; i < items.length; i++) {
+			var link = document.createElement("a");
+			link.href = items[i].url;
+			link.target = "_blank";
+			var li = document.createElement("li");
+			li.textContent = items[i].label || items[i].url.replace(/^https:\/\//, "").replace(/\/$/, "");
+			link.appendChild(li);
+			list.appendChild(link);
+		}
+	};
+	try { xhr.send(); } catch (e) { /* keep the fallback list */ }
+})();
+</script>
 </body>
 </html>
